@@ -11,6 +11,7 @@ jobs:
     env:
       TEXT: ${{ github.event.client_payload.text }}
       TO: ${{ github.event.client_payload.to }}
+      ACC: ${{ github.event.client_payload.acc }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,8 +26,10 @@ jobs:
           git add images && git commit -m "menfess ${{ steps.img.outputs.id }}" && git push
       - name: Upload ke Instagram
         env:
-          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          ACTIONS_SECRET: ${{ secrets.ACTIONS_SECRET }}
         run: |
+          IG_TOKEN=$(curl -s -H "X-Secret: $ACTIONS_SECRET" "https://menfess.bluuulitles.workers.dev/token?acc=$ACC")
+          echo "::add-mask::$IG_TOKEN"
           URL="https://raw.githubusercontent.com/${{ github.repository }}/main/images/${{ steps.img.outputs.id }}.png"
           sleep 10
           CID=$(curl -s -X POST "https://graph.instagram.com/v21.0/me/media" \
