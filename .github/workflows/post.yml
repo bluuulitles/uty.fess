@@ -25,14 +25,13 @@ jobs:
           git add images && git commit -m "menfess ${{ steps.img.outputs.id }}" && git push
       - name: Upload ke Instagram
         env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
           URL="https://raw.githubusercontent.com/${{ github.repository }}/main/images/${{ steps.img.outputs.id }}.png"
           sleep 10
-          CID=$(curl -s -X POST "https://graph.facebook.com/v21.0/$IG_USER_ID/media" \
+          CID=$(curl -s -X POST "https://graph.instagram.com/v21.0/me/media" \
             --data-urlencode "image_url=$URL" --data-urlencode "caption=$TEXT" \
             --data-urlencode "access_token=$IG_TOKEN" | jq -r .id)
           sleep 10
-          curl -s -X POST "https://graph.facebook.com/v21.0/$IG_USER_ID/media_publish" \
+          curl -s -X POST "https://graph.instagram.com/v21.0/me/media_publish" \
             --data-urlencode "creation_id=$CID" --data-urlencode "access_token=$IG_TOKEN"
