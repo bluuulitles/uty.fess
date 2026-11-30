@@ -1,0 +1,38 @@
+name: Post menfess
+on:
+  repository_dispatch:
+    types: [menfess]
+permissions:
+  contents: write
+concurrency: menfess
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      TEXT: ${{ github.event.client_payload.text }}
+      TO: ${{ github.event.client_payload.to }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i sharp --no-save
+      - id: img
+        run: node post.js
+      - name: Simpan gambar ke repo
+        run: |
+          git config user.name "menfess-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add images && git commit -m "menfess ${{ steps.img.outputs.id }}" && git push
+      - name: Upload ke Instagram
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          URL="https://raw.githubusercontent.com/${{ github.repository }}/main/images/${{ steps.img.outputs.id }}.png"
+          sleep 10
+          CID=$(curl -s -X POST "https://graph.facebook.com/v21.0/$IG_USER_ID/media" \
+            --data-urlencode "image_url=$URL" --data-urlencode "caption=$TEXT" \
+            --data-urlencode "access_token=$IG_TOKEN" | jq -r .id)
+          sleep 10
+          curl -s -X POST "https://graph.facebook.com/v21.0/$IG_USER_ID/media_publish" \
+            --data-urlencode "creation_id=$CID" --data-urlencode "access_token=$IG_TOKEN"
