@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#140f2b;--bg2:#3a1c4f;--ink:#f4f0ff;--soft:#b9aee6;--accent:#ff8fb1}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font-family:'Bricolage Grotesque',system-ui,sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2))}
+.card{width:100%;max-width:480px;padding:28px;border-radius:28px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+h1{margin:0 0 6px;font-size:2rem;font-weight:800;word-break:break-all}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input{width:100%;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;outline:none}
+input:focus{border-color:var(--accent);background:rgba(255,255,255,.12)}
+button{width:100%;margin-top:14px;padding:15px;border:0;border-radius:16px;font:inherit;font-weight:800;color:#2a1240;background:var(--accent);cursor:pointer}
+button.alt{background:rgba(255,255,255,.12);color:var(--ink)}
+button:active{transform:scale(.97)}
+#msg{min-height:1.4em;margin-top:14px;text-align:center;font-weight:600;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="card">
+  <div id="out"><h1>Admin</h1><button id="login">Login Instagram</button></div>
+  <div id="in" hidden>
+    <h1 id="u"></h1>
+    <label for="name">Nama akun menfess</label>
+    <input id="name" maxlength="40">
+    <button id="save">Simpan &amp; buat link</button>
+    <div id="lnk" hidden>
+      <label for="link">Link pengirim</label>
+      <input id="link" readonly>
+      <button id="copy">Salin</button>
+      <button id="regen" class="alt">Buat ulang link</button>
+    </div>
+    <button id="logout" class="alt">Keluar</button>
+  </div>
+  <div id="msg" role="status"></div>
+</main>
+<script>
+const W = "https://menfess.bluuulitles.workers.dev", $ = id => document.getElementById(id);
+const m = location.hash.match(/s=([^&]+)/);
+if (m) { localStorage.setItem("s", m[1]); history.replaceState(null, "", location.pathname); }
+const api = async (p, b) => {
+  const r = await fetch(W + p, { method: b ? "POST" : "GET", headers: { Authorization: "Bearer " + localStorage.getItem("s"), "Content-Type": "application/json" }, body: b ? JSON.stringify(b) : undefined });
+  if (!r.ok) throw r.status;
+  return r.json();
+};
+const render = a => {
+  $("out").hidden = true; $("in").hidden = false;
+  $("u").textContent = "@" + a.username; $("name").value = a.name;
+  $("lnk").hidden = !a.key;
+  if (a.key) $("link").value = new URL("index.html?k=" + a.key, location.href).href;
+};
+const act = async b => { try { render(await api("/admin/save", b)); $("msg").textContent = ""; } catch { $("msg").textContent = "Gagal"; } };
+$("login").onclick = () => location.href = W + "/admin/login";
+$("logout").onclick = () => { localStorage.removeItem("s"); location.reload(); };
+$("save").onclick = () => act({ name: $("name").value });
+$("regen").onclick = () => act({ name: $("name").value, regen: 1 });
+$("copy").onclick = () => navigator.clipboard.writeText($("link").value).then(() => $("msg").textContent = "Tersalin");
+if (localStorage.getItem("s")) api("/admin/me").then(render).catch(() => localStorage.removeItem("s"));
+</script>
+</body>
+</html>

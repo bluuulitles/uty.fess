@@ -42,9 +42,10 @@ button:disabled{opacity:.5;cursor:wait}
   <div id="msg" role="status"></div>
 </main>
 <script>
-// GANTI dengan URL Cloudflare Worker kamu (langkah 3)
 const WORKER_URL = "https://menfess.bluuulitles.workers.dev";
 const $ = id => document.getElementById(id);
+const K = new URLSearchParams(location.search).get("k") || "";
+fetch(WORKER_URL + "/info?k=" + encodeURIComponent(K)).then(r => r.ok ? r.json() : Promise.reject()).then(d => document.querySelector("h1").textContent = d.name).catch(() => { $("send").disabled = true; $("msg").textContent = "Link tidak valid"; });
 $("text").addEventListener("input", () => $("n").textContent = $("text").value.length);
 $("send").addEventListener("click", async () => {
   const text = $("text").value.trim(), to = $("to").value.trim(), msg = $("msg");
@@ -53,7 +54,7 @@ $("send").addEventListener("click", async () => {
   if (Date.now() - last < 60000) { msg.textContent = "Tunggu 1 menit sebelum kirim lagi."; return; }
   $("send").disabled = true; msg.textContent = "Mengirim...";
   try {
-    const r = await fetch(WORKER_URL, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ text, to }) });
+    const r = await fetch(WORKER_URL, { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ k: K, text, to }) });
     if (!r.ok) throw new Error();
     localStorage.setItem("last", Date.now());
     $("text").value = ""; $("n").textContent = 0;
